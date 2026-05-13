@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Snake Game</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+    }
+    canvas {
+        display: block;
+    }
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const bg = "#00ff99";
+const grid = 20;
+
+let snake = [{ x: 200, y: 200 }];
+let direction = { x: grid, y: 0 };
+let nextDirection = { x: grid, y: 0 };
+
+let food = spawnFood();
+let score = 0;
+let paused = false;
+
+// CONTROLS
+document.addEventListener("keydown", (e) => {
+
+    // SPACE = PAUSE / RESUME
+    if (e.key === " ") {
+        paused = !paused;
+    }
+
+    if (e.key === "ArrowUp" && direction.y === 0)
+        nextDirection = { x: 0, y: -grid };
+
+    if (e.key === "ArrowDown" && direction.y === 0)
+        nextDirection = { x: 0, y: grid };
+
+    if (e.key === "ArrowLeft" && direction.x === 0)
+        nextDirection = { x: -grid, y: 0 };
+
+    if (e.key === "ArrowRight" && direction.x === 0)
+        nextDirection = { x: grid, y: 0 };
+});
+
+function spawnFood() {
+    return {
+        x: Math.floor(Math.random() * (canvas.width / grid)) * grid,
+        y: Math.floor(Math.random() * (canvas.height / grid)) * grid
+    };
+}
+
+function update() {
+    direction = nextDirection;
+
+    let head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+    };
+
+    // 💀 SELF COLLISION
+    for (let i = 0; i < snake.length; i++) {
+        if (head.x === snake[i].x && head.y === snake[i].y) {
+            resetGame();
+            return;
+        }
+    }
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+        score++;
+        food = spawnFood();
+    } else {
+        snake.pop();
+    }
+
+    // 💥 WALL COLLISION
+    if (
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= canvas.width ||
+        head.y >= canvas.height
+    ) {
+        resetGame();
+    }
+}
+
+function resetGame() {
+    snake = [{ x: 200, y: 200 }];
+    direction = { x: grid, y: 0 };
+    nextDirection = direction;
+    score = 0;
+    food = spawnFood();
+}
+
+function draw() {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // food
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x, food.y, grid, grid);
+
+    // snake
+    for (let i = 0; i < snake.length; i++) {
+        let s = snake[i];
+
+        if (i === 0) {
+            ctx.fillStyle = "blue";
+            ctx.beginPath();
+            ctx.arc(s.x + grid/2, s.y + grid/2, grid/2, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = "black";
+            ctx.fillRect(s.x, s.y, grid, grid);
+        }
+    }
+
+    // score
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 20, 30);
+
+    // PAUSED TEXT
+    if (paused) {
+        ctx.fillStyle = "black";
+        ctx.font = "50px Arial";
+        ctx.fillText("PAUSED", canvas.width / 2 - 100, canvas.height / 2);
+    }
+}
+
+function loop() {
+    if (!paused) {
+        update();
+    }
+
+    draw();
+
+    setTimeout(loop, 120);
+}
+
+loop();
+</script>
+
+</body>
+</html>
